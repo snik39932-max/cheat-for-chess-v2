@@ -37,6 +37,15 @@ jobs:
             ls -la
             exit 1
           fi
+      - name: Patch Engine
+        run: |
+          if [ -f Engine.kt ]; then
+            target=$(find ChessLens -name Engine.kt | head -1)
+            echo "Replacing $target"
+            cp Engine.kt "$target"
+          else
+            echo "Engine.kt not found in repo root, skipping"
+          fi
       - name: Build Stockfish
         run: |
           git clone --depth 1 https://github.com/official-stockfish/Stockfish.git
