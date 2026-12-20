@@ -13,7 +13,30 @@ jobs:
         with:
           gradle-version: 8.7
       - name: Unpack
-        run: unzip -q ChessLens.zip
+        run: |
+          set -e
+          if [ -d ChessLens ] && [ -f ChessLens/settings.gradle.kts ]; then
+            echo "Using ChessLens/ from repo"
+            exit 0
+          fi
+          for z in ChessLens.zip ChessLens.ZIP chesslens.zip; do
+            if [ -f "$z" ]; then
+              echo "Unpacking $z"
+              unzip -q -o "$z"
+              break
+            fi
+          done
+          if [ ! -d ChessLens ]; then
+            dir=$(find . -maxdepth 1 -type d ! -name . ! -name .git ! -name .github | head -1)
+            if [ -n "$dir" ] && [ -f "$dir/settings.gradle.kts" ]; then
+              mv "$dir" ChessLens
+            fi
+          fi
+          if [ ! -d ChessLens ] || [ ! -f ChessLens/settings.gradle.kts ]; then
+            echo "ChessLens folder missing after unpack"
+            ls -la
+            exit 1
+          fi
       - name: Build Stockfish
         run: |
           git clone --depth 1 https://github.com/official-stockfish/Stockfish.git
@@ -25,8 +48,9 @@ jobs:
           make strip ARCH=armv8 COMP=ndk || true
           mkdir -p ../../ChessLens/app/src/main/jniLibs/arm64-v8a
           cp stockfish ../../ChessLens/app/src/main/jniLibs/arm64-v8a/libstockfish.so
-      - run: gradle assembleDebug
+      - name: Build APK
         working-directory: ChessLens
+        run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: ChessLens-apk
